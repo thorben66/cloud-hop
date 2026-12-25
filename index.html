@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Capybara cloud hop</title>
+<title>Capybara Jump</title>
 <meta name="claude:search" content="A small phone game: a capybara with a pink bow bounces from cloud to cloud, from a sunset sky up to the moon. Steer with a finger or the arrow keys, collect Coke bottles for points, dodge falling strawberries and pass three floating islands: a Bumble match, a flight to Germany and a flight to Peru. At the top two capybaras kiss and turn into people. A vertical jumper like Doodle Jump.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#ee8468"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cloud Hop">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Capybara Jump">
 <style>
 @font-face{font-family:"Baloo 2";font-weight:500;src:url(baloo-500.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Baloo 2";font-weight:700;src:url(baloo-700.woff2) format("woff2");font-display:swap}
@@ -336,7 +336,15 @@ const boot=d=>{if(d?.play){reset(d.cp,d.h);G.mode='play';$('start').hidden=true}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({play:G.mode=='play'||G.mode=='float'||G.mode=='flight'||G.mode=='dead',cp:G.cp,h:G.mode=='dead'?G.cpH:G.hearts}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 // Offline-Betrieb: nur auf der eigenen Webseite, in der Claude-Vorschau nicht verfuegbar
-try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}
+try{navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
+// Updates: beim Start und bei jeder Rueckkehr in die App nachsehen. Bei jeder Aenderung VERSION erhoehen.
+const VERSION=5;
+async function checkUpdate(){
+  if(!location.hostname.endsWith('.github.io')&&location.hostname!=='localhost')return;
+  try{const t=await(await fetch('./',{cache:'no-store'})).text(),v=+t.match(/const VERSION=(\d+)/)?.[1];
+    if(v>VERSION&&(G.mode=='title'||G.mode=='win')&&sessionStorage.getItem('v')!=v){sessionStorage.setItem('v',v);location.reload()}}catch{}
+}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /*TEST*/
 }
 </script></body></html>

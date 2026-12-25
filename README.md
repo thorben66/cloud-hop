@@ -1,4 +1,4 @@
-# Cloud Hop
+# Capybara Jump
 
 A small installable web game: a capybara hops from cloud to cloud up to the moon.
 
