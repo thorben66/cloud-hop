@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Capybara Jump</title>
-<meta name="claude:search" content="A small phone game: a capybara with a pink bow bounces from cloud to cloud, from a sunset sky up to the moon. Steer with a finger or the arrow keys, collect Coke bottles for points, dodge falling strawberries and pass three floating islands: a Bumble match, a flight to Germany and a flight to Peru. Tap in the air for a double jump, bounce on trampoline clouds, ride bubbles and beat a giant strawberry; an endless mode follows. At the top two capybaras kiss and turn into people. A vertical jumper like Doodle Jump.">
+<meta name="claude:search" content="A small phone game: a capybara with a pink bow bounces from cloud to cloud, from a sunset sky up to the moon. Steer with a finger or the arrow keys, collect Coke bottles for points, dodge falling strawberries and pass three floating islands: a Bumble match, a flight to Germany and a flight to Peru. Tap in the air for a double jump, bounce on trampoline clouds, ride bubbles and beat a giant strawberry; after the kiss the climb goes on forever. At the top two capybaras kiss and turn into people. A vertical jumper like Doodle Jump.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#ee8468"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -28,20 +28,18 @@ h2{margin:0;font-weight:700;line-height:1.05;font-size:36px;color:var(--cream)}
 #over{top:50%;transform:translateY(-50%)}#over div{max-width:320px;margin:auto;background:var(--cream);border-radius:28px;padding:26px 22px 30px}#over h2{color:var(--ink);font-size:32px}
 p{margin:10px auto 18px;max-width:300px}#end p{color:var(--cream)}
 .go{pointer-events:auto;border:0;border-radius:28px;min-height:56px;padding:0 34px;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:20px;box-shadow:0 5px 0 #a82440;cursor:pointer}
-.alt{background:var(--cream);color:var(--ink);box-shadow:0 5px 0 #c9a98f}#endless{margin-top:14px}#start #best{font-size:17px;margin-top:18px}.row{display:flex;gap:12px;justify-content:center}.row .go{padding:0 clamp(12px,4vw,20px);font-size:clamp(16px,4.6vw,18px);white-space:nowrap}
-#alt{height:44px;line-height:44px;padding:0 18px;border-radius:22px;background:var(--cream);font-weight:700;font-size:20px;box-shadow:none}#alt[hidden]{display:none}
+#start #best{font-size:17px;margin-top:18px}
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 #a82440}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style></head><body>
 <canvas id="c" aria-label="Game"></canvas>
 <div id="hud"><div id="count"><svg width="16" height="30" viewBox="-8 -16 16 32" aria-label="Coke points"><path d="M-2.500-13h5v6C3-3 6-2 6 3v9q0 3-3 3h-6q-3 0-3-3V3c0-5 3-6 3.500-10Z" fill="#4a2018"/><path d="M-6 3h12v6H-6Z" fill="#e23d4f"/><path d="M-3-15.500h6v3h-6Z" fill="#e23d4f"/></svg><span id="n">0</span></div>
-<div id="alt" hidden>0 m</div>
 <button id="mute" aria-label="Mute sound" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="m16 9.500 5 5m0-5-5 5"/></svg></button></div>
 <div id="toast" role="status"></div>
 <section id="trip" hidden><h2 id="tt"></h2><p>Tap to skip</p></section>
-<section id="start"><p>She jumps on her own. Drag to steer, tap for a double jump.<br>Grab the Cokes, dodge the strawberries: she's allergic!</p><button class="go" id="play">Play</button><br><button class="go alt" id="endless" hidden>Endless mode</button><p id="best" hidden></p></section>
+<section id="start"><p>She jumps on her own. Drag to steer, tap for a double jump.<br>Grab the Cokes, dodge the strawberries: she's allergic!</p><button class="go" id="play">Play</button><p id="best" hidden></p></section>
 <section id="over" hidden><div><h2 id="ot"></h2><p id="op"></p><button class="go" id="retry">Try again</button></div></section>
-<section id="end" hidden><h2>Together at last</h2><p id="msg">From a match on Bumble all the way to the moon.<br>Coke points: <b id="pts">0</b>. <span id="rec"></span></p><div class="row"><button class="go" id="on">Endless mode</button><button class="go alt" id="again">Play again</button></div></section>
+<section id="end" hidden><h2>Together at last</h2><p id="msg">From a match on Bumble all the way to the moon.<br>Coke points: <b id="pts">0</b>. <span id="rec"></span></p><p>Tap to keep jumping</p></section>
 <script>
 {
 // ---------- Persönliche Inhalte: hier anpassen ----------
@@ -84,7 +82,7 @@ function cloud(w,tint,seed){
 const drawCloud=(x,y,w,tint,seed)=>{g.drawImage(cloud(w,tint,seed),x-w/2-15,y-22,w+30,74)};
 
 // ---------- Level ----------
-// Endlosmodus: 0 = leicht, naehert sich mit der Hoehe 1
+// Nach dem Kuss (G.endless) wird es mit der Hoehe immer schwerer: 0 = leicht, 1 = am schwersten
 const hard=y=>G.endless?1-Math.exp(-(y-GOAL)/3800):0;
 const locked=y=>!G.bossDone&&y>BOSS+1; // ueber dem Endgegner geht es erst nach dem Sieg weiter
 const STORM=2.6,storm=q=>{const t=(time+q.ph)%STORM;return t<1.7?0:t<2.1?1:2}; // 0 ruhig, 1 Warnung, 2 Blitz
@@ -114,9 +112,9 @@ function build(){
 const newP=(x,y)=>({x,y,vx:0,vy:0,sq:0,sv:0,face:1,blink:2,tail:Array.from({length:6},()=>({x,y:y+50})),look:CAPY_SHE});
 const R2=rng(77),STARS=Array.from({length:130},()=>[R2(),R2(),.5+R2()*1.3,R2()*T]),FAR=Array.from({length:22},(_,i)=>[R2(),i*105+R2()*60,120+Math.floor(R2()*4)*36,1+i%7]);
 const cps=()=>[0,...STATIONS.map(s=>s.y),BOSS];
-let save={won:false,best:0,coke:0};try{save={...save,...JSON.parse(localStorage.getItem('capybara-jump')||'{}')}}catch{}
+let save={coke:0};try{save={...save,...JSON.parse(localStorage.getItem('capybara-jump')||'{}')}}catch{}
 const store=()=>{try{localStorage.setItem('capybara-jump',JSON.stringify(save))}catch{}};
-function reset(cp=0,h=0,endless=false){G.endless=endless;G.bossDone=endless;G.boss=null;G.bub=0;G.help=-9;G.air=1;G.top=0;$('alt').hidden=!endless;$('endless').hidden=!save.won;showBest();build();G.cp=cp;G.hearts=h;$('n').textContent=h;G.p=newP(200,endless?GOAL:cps()[cp]);G.p.vy=430;G.show=0;G.pop=0;G.berries=[];G.next=2.5;$('over').hidden=true;G.human=G.kissed=false;$('trip').hidden=true;G.cam=endless?GOAL-H*.4:cp?cps()[cp]-H*.4:-170;G.parts=[];G.win=0;if(cp==4&&!endless)startBoss()}
+function reset(cp=0,h=0,endless=false){G.endless=endless;G.bossDone=endless;G.boss=null;G.bub=0;G.help=-9;G.air=1;showBest();build();G.cp=cp;G.hearts=h;$('n').textContent=h;G.p=newP(200,endless?GOAL:cps()[cp]);G.p.vy=430;G.show=0;G.pop=0;G.berries=[];G.next=2.5;$('over').hidden=true;G.human=G.kissed=false;$('trip').hidden=true;G.cam=endless?GOAL-H*.4:cp?cps()[cp]-H*.4:-170;G.parts=[];G.win=0;if(cp==4&&!endless)startBoss()}
 
 // ---------- Ton ----------
 let ac=null,muted=false,step=0;const SCALE=[0,2,4,7,9,12,14,16];
@@ -132,7 +130,8 @@ function burst(x,y,n,kind){if(calm)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a
 // ---------- Eingabe ----------
 const TRIP=6;let drag=null,want=200;const keys={};
 const taps=new Map();
-cv.addEventListener('pointerdown',e=>{if(G.mode=='flight'){if(G.tt>.6)G.tt=Math.max(G.tt,TRIP-.45);return}
+cv.addEventListener('pointerdown',e=>{if(G.mode=='win'){if(G.win>6.6)keepGoing();return}
+  if(G.mode=='flight'){if(G.tt>.6)G.tt=Math.max(G.tt,TRIP-.45);return}
   taps.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now()});if(!drag){drag={id:e.pointerId,x:e.clientX};want=G.p.x}try{cv.setPointerCapture(e.pointerId)}catch{}});
 cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){want=clamp(want+(e.clientX-drag.x)/S*1.5,14,386);drag.x=e.clientX}});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{const t=taps.get(e.pointerId);taps.delete(e.pointerId);if(drag?.id===e.pointerId)drag=null;
@@ -143,14 +142,14 @@ document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 addEventListener('keydown',e=>{if((e.key==' '||e.key=='ArrowUp')&&!e.repeat&&!(e.target instanceof HTMLButtonElement))airJump();keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 
 // ---------- Simulation ----------
-// Highscore: speichert Coke-Rekord, liefert den Text dazu
+// Highscore: nur Coke-Punkte
 function cokeRecord(){const n=G.hearts>save.coke;if(n){save.coke=G.hearts;store()}return n}
-function showBest(){const a=[];if(save.best)a.push(save.best+' m');if(save.coke)a.push(save.coke+' Coke points');$('best').textContent=a.length?'High score: '+a.join(', '):'';$('best').hidden=!a.length}
+function showBest(){$('best').textContent='High score: '+save.coke+' Coke points';$('best').hidden=!save.coke}
 function die(why){
   const p=G.p;G.mode='dead';G.why=why;G.dt=0;G.help=-9;G.bub=0;drag=null;p.flip=0;p.vy=why=='fall'?0:380;note(-2,.12,.3,'triangle');note(-6,.12,.3,'triangle',.18);note(-12,.12,.7,'triangle',.36);
   if(why!='fall')burst(p.x,p.y+30,16,why=='berry'?'berry':'star');
   let[a,b]={berry:['Oh no, a strawberry!',"She's allergic to those."],storm:['Zapped!','Storm clouds are safe while they sleep.'],fall:['Whoops, she fell!','']}[why];
-  if(G.endless){const m=Math.floor(G.top/10),rec=m>save.best;if(rec){save.best=m;store()}const c=cokeRecord();b+=(b?' ':'')+(rec?`New high score: ${m} m!`:`${m} m high. High score: ${save.best} m.`)+(c?` New Coke record: ${save.coke}!`:` Coke points: ${G.hearts}, record ${save.coke}.`)}else{const c=cokeRecord();b+=(b?' ':'')+`Coke points: ${G.hearts}. `+(c?'New high score!':`High score: ${save.coke}.`)}
+  const c=cokeRecord();b+=(b?' ':'')+`Coke points: ${G.hearts}. `+(c?'New high score!':`High score: ${save.coke}.`);
   b+=' Back to the very start!';
   $('ot').textContent=a;$('op').textContent=b}
 function arrive(i){
@@ -163,8 +162,12 @@ function land(q){
   p.vy=!play?430:q.kind=='tramp'?JUMP*1.42:JUMP;if(q.kind=='thin')q.gone=true;if(!play)return;
   if(q.kind=='tramp'){p.flip=p.fd=.8;[0,5,9,14].forEach((n,i)=>note(n,.09,.2,'triangle',i*.05))}else note(SCALE[step++%8]-(step%3?0:5),.07);
   if(G.endless)return;
-  if(q.kind=='goal'){G.mode='win';G.win=-2.5;G.peeps=0;G.berries=[];G.help=-9;save.won=true;store();$('pts').textContent=G.hearts;$('rec').textContent=cokeRecord()?'New high score!':'High score: '+save.coke;G.human=false;$('toast').classList.remove('on');p.vy=240;chord();burst(200,q.y+60,24,'heart');return}
+  if(q.kind=='goal'){G.mode='win';G.win=-2.5;G.peeps=0;G.berries=[];G.help=-9;$('pts').textContent=G.hearts;$('rec').textContent=cokeRecord()?'New high score!':'High score: '+save.coke;G.human=false;$('toast').classList.remove('on');p.vy=240;chord();burst(200,q.y+60,24,'heart');return}
   if(G.cp<4&&q.y>=cps()[G.cp+1])arrive(G.cp)} // auch wenn sie an der Insel vorbeigesprungen ist
+// Nach dem Kuss: beide werden wieder Capybaras, sie springt mit ihren Punkten weiter
+function keepGoing(){
+  const{x}=G.p,cam=G.cam,parts=G.parts;reset(0,G.hearts,true);const p=G.p;p.x=x;p.vy=JUMP;p.tail.forEach(t=>{t.x=x});G.cam=cam;G.parts=parts;G.mode='play';want=x;drag=null;taps.clear();$('end').hidden=true;
+  for(const a of[x,233])burst(a,GOAL+32,20,'star');chord()}
 function popBubble(v){const p=G.p;G.bub=0;G.air=1;p.vy=v;burst(p.x,p.y+28,14,'puff');note(17,.1,.12,'triangle');note(7,.08,.2,'sine',.05)}
 // ----- Endgegner -----
 function startBoss(){G.boss={x:200,y:BOSS+800,ph:0,t:0,hp:3,inv:0,next:1.4,sq:0,sv:0};G.berries=[];toast('Giant strawberry! Jump on its head')}
@@ -208,6 +211,7 @@ function update(dt){
     G.cam=mix(G.cam,GOAL-H*.55,1-Math.exp(-dt*3));
     if(G.win>1.5&&Math.random()<dt*(calm?1:5))G.parts.push({x:200+(Math.random()-.5)*60,y:GOAL+(G.human?105:60),vx:(Math.random()-.5)*40,vy:50+Math.random()*50,t:0,l:2.4,kind:'heart',s:.5+Math.random()*.7});
     if(G.win>6.2&&$('end').hidden)$('end').hidden=false;
+    if(G.win>11)return keepGoing();
   }else{
     const ox=p.x,oy=p.y;
     if(G.mode=='play'){const k=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);if(k)want=clamp(p.x+k*60,14,386);else if(!drag&&Math.abs(want-p.x)<2)want=p.x;p.x+=(want-p.x)*(1-Math.exp(-dt*(k?6.5:18)))}
@@ -233,7 +237,7 @@ function update(dt){
         else if(G.help>0&&m<30){b.dead=true;burst(b.x,b.y,10,'berry')}
         else if(m<26){b.dead=true;die('berry');break}}
       G.berries=G.berries.filter(b=>!b.dead&&b.y>G.cam-60)}
-    if(G.endless&&G.mode=='play'){G.top=Math.max(G.top,p.y-GOAL);const m=Math.floor(G.top/10)+' m';if($('alt').textContent!=m)$('alt').textContent=m;grow(G.cam+H+500);if(G.plats[0].y<G.cam-300){G.plats=G.plats.filter(q=>q.y>G.cam-300);G.items=G.items.filter(q=>q.y>G.cam-300)}}
+    if(G.endless&&G.mode=='play'){grow(G.cam+H+500);if(G.plats[0].y<G.cam-300){G.plats=G.plats.filter(q=>q.y>G.cam-300);G.items=G.items.filter(q=>q.y>G.cam-300)}}
     if(G.mode=='play'&&p.y<G.cam-50)die('fall');
   }
   p.sv+=(-p.sq*260-p.sv*13)*dt;p.sq=clamp(p.sq+p.sv*dt,-.35,.3);
@@ -432,22 +436,22 @@ function draw(){
 // ---------- Ablauf ----------
 function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,q=Math.min(devicePixelRatio||1,2.5),s=Math.min(w,h*.62)/W;cv.width=w*q;cv.height=h*q;H=h/s;L=-(w/s-W)/2;R=W-L;OX=-L*s*q;S=s;size.q=s*q;cloudCache.clear()}
 const drawAll=()=>{const s=S;S=size.q;draw();S=s};
-function go(cp=0,h=0,endless=false){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}reset(cp,h,endless);taps.clear();drag=null;want=200;step=0;if(endless)toast(save.best?`Beat ${save.best} m!`:'How high can she go?');G.p.vy=JUMP;G.mode='play';$('start').hidden=$('end').hidden=true}
-$('play').onclick=()=>go();$('again').onclick=()=>go();$('retry').onclick=()=>go();$('on').onclick=$('endless').onclick=()=>go(0,0,true);
+function go(cp=0,h=0){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}reset(cp,h);taps.clear();drag=null;want=200;step=0;G.p.vy=JUMP;G.mode='play';$('start').hidden=$('end').hidden=true}
+$('play').onclick=()=>go();$('retry').onclick=()=>go();
 $('mute').onclick=()=>{muted=!muted;$('mute').setAttribute('aria-pressed',muted);$('mute').blur()};
 addEventListener('resize',size);size();reset();
 let last=0;const loop=t=>{const dt=clamp((t-last)/1000,0,.05);last=t;for(let i=0,n=Math.max(1,Math.ceil(dt/.0085));dt&&i<n;i++)update(dt/n);drawAll();requestAnimationFrame(loop)};
 const boot=d=>{if(d?.play){reset(d.cp,d.h,!!d.e);G.mode='play';$('start').hidden=true}requestAnimationFrame(loop)};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({play:G.mode=='play'||G.mode=='flight',cp:G.cp,e:G.endless,h:G.hearts}));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({play:['play','flight','win'].includes(G.mode),cp:G.cp,e:G.endless||G.mode=='win',h:G.hearts}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 // Offline-Betrieb: nur auf der eigenen Webseite, in der Claude-Vorschau nicht verfuegbar
 try{navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
 // Updates: beim Start und bei jeder Rueckkehr in die App nachsehen. Bei jeder Aenderung VERSION erhoehen.
-const VERSION=7;
+const VERSION=8;
 async function checkUpdate(){
   if(!location.hostname.endsWith('.github.io')&&location.hostname!=='localhost')return;
   try{const t=await(await fetch('./',{cache:'no-store'})).text(),v=+t.match(/const VERSION=(\d+)/)?.[1];
-    if(v>VERSION&&(G.mode=='title'||G.mode=='win')&&sessionStorage.getItem('v')!=v){sessionStorage.setItem('v',v);location.reload()}}catch{}
+    if(v>VERSION&&(G.mode=='title'||G.mode=='dead')&&sessionStorage.getItem('v')!=v){sessionStorage.setItem('v',v);location.reload()}}catch{}
 }
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /*TEST*/
