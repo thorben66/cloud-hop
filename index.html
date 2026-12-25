@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Capybara cloud hop</title>
-<meta name="claude:search" content="A small phone game: a capybara with a pink bow bounces from cloud to cloud, from a sunset sky up to the moon. Steer with a finger or the arrow keys, collect cola bottles for points, dodge falling strawberries and pass three floating islands: a Bumble match, a flight to Germany and a flight to Peru. At the top two capybaras kiss and turn into people. A vertical jumper like Doodle Jump.">
+<meta name="claude:search" content="A small phone game: a capybara with a pink bow bounces from cloud to cloud, from a sunset sky up to the moon. Steer with a finger or the arrow keys, collect Coke bottles for points, dodge falling strawberries and pass three floating islands: a Bumble match, a flight to Germany and a flight to Peru. At the top two capybaras kiss and turn into people. A vertical jumper like Doodle Jump.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#ee8468"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -23,8 +23,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 section{position:fixed;left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
 section[hidden]{display:none}
 #start,#trip{top:calc(env(safe-area-inset-top,0px) + 84px)}#trip h2,#trip p{color:var(--ink)}#end{bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
-h1,h2{margin:0;font-weight:700;line-height:1.05;font-size:clamp(40px,12vw,52px)}
-h2{font-size:36px;color:var(--cream)}
+h2{margin:0;font-weight:700;line-height:1.05;font-size:36px;color:var(--cream)}
+#start p{font-size:20px;font-weight:700;max-width:330px}
 #over{top:50%;transform:translateY(-50%)}#over div{max-width:320px;margin:auto;background:var(--cream);border-radius:28px;padding:26px 22px 30px}#over h2{color:var(--ink);font-size:32px}
 p{margin:10px auto 18px;max-width:300px}#end p{color:var(--cream)}
 .go{pointer-events:auto;border:0;border-radius:28px;min-height:56px;padding:0 34px;background:var(--red);color:#fff;font:inherit;font-weight:700;font-size:20px;box-shadow:0 5px 0 #a82440;cursor:pointer}
@@ -32,13 +32,13 @@ p{margin:10px auto 18px;max-width:300px}#end p{color:var(--cream)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style></head><body>
 <canvas id="c" aria-label="Game"></canvas>
-<div id="hud"><div id="count"><svg width="16" height="30" viewBox="-8 -16 16 32" aria-label="Cola points"><path d="M-2.500-13h5v6C3-3 6-2 6 3v9q0 3-3 3h-6q-3 0-3-3V3c0-5 3-6 3.500-10Z" fill="#4a2018"/><path d="M-6 3h12v6H-6Z" fill="#e23d4f"/><path d="M-3-15.500h6v3h-6Z" fill="#e23d4f"/></svg><span id="n">0</span></div>
+<div id="hud"><div id="count"><svg width="16" height="30" viewBox="-8 -16 16 32" aria-label="Coke points"><path d="M-2.500-13h5v6C3-3 6-2 6 3v9q0 3-3 3h-6q-3 0-3-3V3c0-5 3-6 3.500-10Z" fill="#4a2018"/><path d="M-6 3h12v6H-6Z" fill="#e23d4f"/><path d="M-3-15.500h6v3h-6Z" fill="#e23d4f"/></svg><span id="n">0</span></div>
 <button id="mute" aria-label="Mute sound" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="m16 9.500 5 5m0-5-5 5"/></svg></button></div>
 <div id="toast" role="status"></div>
 <section id="trip" hidden><h2 id="tt"></h2><p>Tap to skip</p></section>
-<section id="start"><h1>Cloud Hop</h1><p>She jumps on her own. Drag your finger left or right to steer.<br>Grab the cola, dodge the strawberries: she's allergic!</p><button class="go" id="play">Play</button></section>
+<section id="start"><p>She jumps on her own. Drag your finger left or right to steer.<br>Grab the Cokes, dodge the strawberries: she's allergic!</p><button class="go" id="play">Play</button></section>
 <section id="over" hidden><div><h2>Oh no, a strawberry!</h2><p>She's allergic to those. Back to the last stop.</p><button class="go" id="retry">Try again</button></div></section>
-<section id="end" hidden><h2>Together at last</h2><p id="msg">From a match on Bumble all the way to the moon.<br>Cola points: <b id="pts">0</b></p><button class="go" id="again">Play again</button></section>
+<section id="end" hidden><h2>Together at last</h2><p id="msg">From a match on Bumble all the way to the moon.<br>Coke points: <b id="pts">0</b></p><button class="go" id="again">Play again</button></section>
 <script>
 {
 // ---------- Persönliche Inhalte: hier anpassen ----------
