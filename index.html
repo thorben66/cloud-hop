@@ -119,10 +119,27 @@ function reset(cp=0,h=0,endless=false){G.endless=endless;G.bossDone=endless;G.bo
 // ---------- Ton ----------
 let ac=null,muted=false,step=0;const SCALE=[0,2,4,7,9,12,14,16];
 function note(semi,vol=.12,len=.35,type='sine',at=0){if(!ac||muted)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=330*2**(semi/12);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+len)}
-// Capybara-Piepser: kurzer hoher Ton, der hoch- und wieder runterrutscht
-function peep(base){if(!ac||muted)return;const t=ac.currentTime,a=ac.createGain();a.connect(ac.destination);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.16,t+.02);a.gain.setValueAtTime(.16,t+.1);a.gain.exponentialRampToValueAtTime(.0001,t+.24);
-  for(const[m,v]of[[1,1],[2,.22],[3,.07]]){const o=ac.createOscillator(),k=ac.createGain();k.gain.value=v;o.frequency.setValueAtTime(base*m*.72,t);o.frequency.exponentialRampToValueAtTime(base*m*1.18,t+.08);o.frequency.exponentialRampToValueAtTime(base*m*.9,t+.24);o.connect(k).connect(a);o.start(t);o.stop(t+.26)}}
-const PEEPS=[[-1.7,0],[-1.1,1],[-.5,0],[.1,1]]; // Zeitpunkt vor dem Kuss, wer (0 = sie, 1 = er)
+// ---------- Peep-Stimmen: f = Tonhoehe ueber die Dauer (Hz), d = Dauer, fs = Stimmgroesse, br = Hauch ----------
+const VOICE=[{f:[560,640,980],d:.32,fs:1.25,br:.10},{f:[520,450,350],d:.32,fs:1.05,br:.10}]; // sie fragt, er antwortet
+// Spricht „p-ie-p“: Lippenknall, Vokal i durch Formantfilter, Lippenverschluss
+function speak(ac,out,t,o){
+  const rate=ac.sampleRate,nb=ac.createBuffer(1,rate*.7,rate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const pop=(at,v,len)=>{const n=ac.createBufferSource(),b=ac.createBiquadFilter(),k=ac.createGain();n.buffer=nb;b.type='bandpass';b.frequency.value=1300*o.fs;b.Q.value=.8;k.gain.setValueAtTime(v,at);k.gain.exponentialRampToValueAtTime(.001,at+len);n.connect(b).connect(k).connect(out);n.start(at);n.stop(at+len)};
+  pop(t,.55,.022);const a=t+.022,e=a+o.d,env=ac.createGain(),src=ac.createGain(),osc=ac.createOscillator();
+  // weiche Stimmquelle: Obertoene fallen ab
+  const N=24,re=new Float32Array(N),im=new Float32Array(N);for(let i=1;i<N;i++)im[i]=1/i**1.35;osc.setPeriodicWave(ac.createPeriodicWave(re,im));
+  const[f0,f1,f2]=o.f;osc.frequency.setValueAtTime(f0,a);osc.frequency.exponentialRampToValueAtTime(f1,a+o.d*.45);osc.frequency.exponentialRampToValueAtTime(f2,e);
+  if(o.vib){const l=ac.createOscillator(),k=ac.createGain();l.frequency.value=7;k.gain.setValueAtTime(0,a);k.gain.linearRampToValueAtTime(o.vib,a+o.d*.6);l.connect(k).connect(osc.frequency);l.start(a);l.stop(e+.03)}
+  const vg=ac.createGain();vg.gain.value=1-o.br*.75;osc.connect(vg).connect(src);
+  const n=ac.createBufferSource(),ng=ac.createGain();n.buffer=nb;ng.gain.value=o.br*.8;n.connect(ng).connect(src);n.start(a);n.stop(e+.03);
+  for(const[f,q,v,glide]of[[330,1.6,1,.9],[2350,7,2.1,.72],[3050,8,1.1,.85],[4000,8,.35,1]]){const b=ac.createBiquadFilter(),k=ac.createGain(),F=f*o.fs;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(F*glide,a);b.frequency.linearRampToValueAtTime(F,a+Math.min(.05,o.d*.4));b.frequency.setValueAtTime(F,e-.03);b.frequency.linearRampToValueAtTime(F*glide,e);k.gain.value=v;src.connect(b).connect(k).connect(env)}
+  const lp=ac.createBiquadFilter(),lk=ac.createGain();lp.type='lowpass';lp.frequency.value=1200;lk.gain.value=.45;src.connect(lp).connect(lk).connect(env);
+  env.gain.setValueAtTime(0,a);env.gain.linearRampToValueAtTime(1,a+.025);env.gain.setValueAtTime(1,e-.035);env.gain.linearRampToValueAtTime(0,e);env.connect(out);osc.start(a);osc.stop(e+.03);
+  pop(e+.03,.16,.014);}
+async function renderVoice(o){const ac=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.ceil(44100*(o.d+.13)),44100);speak(ac,ac.destination,0,o);const b=await ac.startRendering(),d=b.getChannelData(0);let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<d.length;i++)d[i]*=.7/m;return b}
+const voices=[];const loadVoices=()=>VOICE.forEach((o,i)=>{voices[i]??=renderVoice(o).catch(()=>null)});
+async function peep(who){loadVoices();const b=await voices[who];if(!ac||muted||!b)return;const n=ac.createBufferSource(),k=ac.createGain();n.buffer=b;k.gain.value=.6;n.connect(k).connect(ac.destination);n.start()}
+const PEEPS=[[-1.3,0],[-.4,1]]; // Zeitpunkt vor dem Kuss, wer (0 = sie, 1 = er)
 const chord=()=>[0,4,7,12,16].forEach((s,i)=>note(s,.09,.9,'triangle',i*.09));
 function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2200)}
 function burst(x,y,n,kind){if(calm)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a=Math.random()*T,v=40+Math.random()*110;G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*(kind=='puff'?.3:1),t:0,l:.5+Math.random()*.5,kind,s:.5+Math.random()*.6})}}
@@ -205,7 +222,7 @@ function update(dt){
     if(G.dt>1.1&&$('over').hidden)$('over').hidden=false;
   }else if(G.mode=='win'){
     G.win+=dt;p.x=mix(p.x,G.human?178:167,1-Math.exp(-dt*4));p.vx=0;p.face=1;p.vy-=GRAV*dt;p.y+=p.vy*dt;if(p.y<=GOAL){p.y=GOAL;if(p.vy<-60)p.sv=-5;p.vy=0}
-    if(G.peeps<PEEPS.length&&G.win>PEEPS[G.peeps][0])peep(PEEPS[G.peeps++][1]?1050:1500);
+    if(G.peeps<PEEPS.length&&G.win>PEEPS[G.peeps][0])peep(PEEPS[G.peeps++][1]);
     if(!G.human&&G.win>3.1){G.human=true;chord();for(const x of[172,228]){burst(x,GOAL+35,26,'star');burst(x,GOAL+30,8,'puff')}}
     if(!G.kissed&&G.win>1.5){G.kissed=true;note(12,.1,.3,'triangle');note(16,.1,.5,'triangle',.12)}
     G.cam=mix(G.cam,GOAL-H*.55,1-Math.exp(-dt*3));
@@ -302,7 +319,7 @@ function say(x,y,u){const k=Math.min(1,u*6)*Math.min(1,(1-u)*6);g.save();g.trans
 function finale(){
   const p=G.p,t=G.win,y=sy(GOAL)+4,ease=(a,b)=>{const k=clamp((t-a)/(b-a),0,1);return k*k*(3-2*k)};
   if(!G.human){const l=ease(1.1,1.6),sh=t>2.5?Math.sin(t*50)*1.6*ease(2.5,3.1):0,k=t>1.3;
-    const hop=[0,0];for(const[at,who]of PEEPS){const u=(t-at)/.5;if(u>0&&u<1){hop[who]=Math.sin(Math.min(1,u*2)*Math.PI)*7;say(who?262:138,y-84,u)}}
+    const hop=[0,0];for(const[at,who]of PEEPS){const u=(t-at)/.75;if(u>0&&u<1){hop[who]=Math.sin(Math.min(1,u*2)*Math.PI)*7;say(who?262:138,y-84,u)}}
     capy(p.x+l*5+sh,sy(p.y)+4-hop[0],CAPY_SHE,1,p.vy,p.sq,k,l*.06);capy(233-l*5-sh,y-hop[1],CAPY_HE,-1,0,0,k,l*.06);if(l>.5)heart(200,y-62-l*6,1.1+Math.sin(t*8)*.12,'#ee4a5b')
   }else{const k=ease(4.1,4.6)*(1-ease(6,6.5));human(178-k*5,y,SHE,1,k);human(222+k*5,y,HE,-1,k);
     const gl=1-ease(3.1,3.7);if(gl>0){g.globalAlpha=gl;g.fillStyle='#fff8e4';circ(g,172,y-42,62*gl+10);circ(g,228,y-42,62*gl+10);g.globalAlpha=1}}
@@ -436,7 +453,7 @@ function draw(){
 // ---------- Ablauf ----------
 function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,q=Math.min(devicePixelRatio||1,2.5),s=Math.min(w,h*.62)/W;cv.width=w*q;cv.height=h*q;H=h/s;L=-(w/s-W)/2;R=W-L;OX=-L*s*q;S=s;size.q=s*q;cloudCache.clear()}
 const drawAll=()=>{const s=S;S=size.q;draw();S=s};
-function go(cp=0,h=0){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}reset(cp,h);taps.clear();drag=null;want=200;step=0;G.p.vy=JUMP;G.mode='play';$('start').hidden=$('end').hidden=true}
+function go(cp=0,h=0){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();loadVoices()}catch{}reset(cp,h);taps.clear();drag=null;want=200;step=0;G.p.vy=JUMP;G.mode='play';$('start').hidden=$('end').hidden=true}
 $('play').onclick=()=>go();$('retry').onclick=()=>go();
 $('mute').onclick=()=>{muted=!muted;$('mute').setAttribute('aria-pressed',muted);$('mute').blur()};
 addEventListener('resize',size);size();reset();
@@ -447,7 +464,7 @@ hot?.ready?hot.ready(boot):boot(hot?.data);
 // Offline-Betrieb: nur auf der eigenen Webseite, in der Claude-Vorschau nicht verfuegbar
 try{navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
 // Updates: beim Start und bei jeder Rueckkehr in die App nachsehen. Bei jeder Aenderung VERSION erhoehen.
-const VERSION=8;
+const VERSION=9;
 async function checkUpdate(){
   if(!location.hostname.endsWith('.github.io')&&location.hostname!=='localhost')return;
   try{const t=await(await fetch('./',{cache:'no-store'})).text(),v=+t.match(/const VERSION=(\d+)/)?.[1];
