@@ -116,11 +116,15 @@ const R2=rng(77),STARS=Array.from({length:130},()=>[R2(),R2(),.5+R2()*1.3,R2()*T
 const cps=()=>[0,...STATIONS.map(s=>s.y),BOSS];
 let save={won:false,best:0,coke:0};try{save={...save,...JSON.parse(localStorage.getItem('capybara-jump')||'{}')}}catch{}
 const store=()=>{try{localStorage.setItem('capybara-jump',JSON.stringify(save))}catch{}};
-function reset(cp=0,h=0,endless=false){G.endless=endless;G.bossDone=endless;G.boss=null;G.bub=0;G.help=-9;G.air=1;G.top=0;$('alt').hidden=!endless;$('endless').hidden=!save.won;showBest();build();G.cp=cp;G.hearts=h;$('n').textContent=h;G.p=newP(200,endless?GOAL:cps()[cp]);G.p.vy=430;G.show=0;G.pop=0;G.berries=[];G.next=2.5;G.cpH=h;$('over').hidden=true;G.human=G.kissed=false;$('trip').hidden=true;G.cam=endless?GOAL-H*.4:cp?cps()[cp]-H*.4:-170;G.parts=[];G.win=0;if(cp==4&&!endless)startBoss()}
+function reset(cp=0,h=0,endless=false){G.endless=endless;G.bossDone=endless;G.boss=null;G.bub=0;G.help=-9;G.air=1;G.top=0;$('alt').hidden=!endless;$('endless').hidden=!save.won;showBest();build();G.cp=cp;G.hearts=h;$('n').textContent=h;G.p=newP(200,endless?GOAL:cps()[cp]);G.p.vy=430;G.show=0;G.pop=0;G.berries=[];G.next=2.5;$('over').hidden=true;G.human=G.kissed=false;$('trip').hidden=true;G.cam=endless?GOAL-H*.4:cp?cps()[cp]-H*.4:-170;G.parts=[];G.win=0;if(cp==4&&!endless)startBoss()}
 
 // ---------- Ton ----------
 let ac=null,muted=false,step=0;const SCALE=[0,2,4,7,9,12,14,16];
 function note(semi,vol=.12,len=.35,type='sine',at=0){if(!ac||muted)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=330*2**(semi/12);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+len)}
+// Capybara-Piepser: kurzer hoher Ton, der hoch- und wieder runterrutscht
+function peep(base){if(!ac||muted)return;const t=ac.currentTime,a=ac.createGain();a.connect(ac.destination);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.16,t+.02);a.gain.setValueAtTime(.16,t+.1);a.gain.exponentialRampToValueAtTime(.0001,t+.24);
+  for(const[m,v]of[[1,1],[2,.22],[3,.07]]){const o=ac.createOscillator(),k=ac.createGain();k.gain.value=v;o.frequency.setValueAtTime(base*m*.72,t);o.frequency.exponentialRampToValueAtTime(base*m*1.18,t+.08);o.frequency.exponentialRampToValueAtTime(base*m*.9,t+.24);o.connect(k).connect(a);o.start(t);o.stop(t+.26)}}
+const PEEPS=[[-1.7,0],[-1.1,1],[-.5,0],[.1,1]]; // Zeitpunkt vor dem Kuss, wer (0 = sie, 1 = er)
 const chord=()=>[0,4,7,12,16].forEach((s,i)=>note(s,.09,.9,'triangle',i*.09));
 function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2200)}
 function burst(x,y,n,kind){if(calm)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a=Math.random()*T,v=40+Math.random()*110;G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*(kind=='puff'?.3:1),t:0,l:.5+Math.random()*.5,kind,s:.5+Math.random()*.6})}}
@@ -146,10 +150,11 @@ function die(why){
   const p=G.p;G.mode='dead';G.why=why;G.dt=0;G.help=-9;G.bub=0;drag=null;p.flip=0;p.vy=why=='fall'?0:380;note(-2,.12,.3,'triangle');note(-6,.12,.3,'triangle',.18);note(-12,.12,.7,'triangle',.36);
   if(why!='fall')burst(p.x,p.y+30,16,why=='berry'?'berry':'star');
   let[a,b]={berry:['Oh no, a strawberry!',"She's allergic to those."],storm:['Zapped!','Storm clouds are safe while they sleep.'],fall:['Whoops, she fell!','']}[why];
-  if(G.endless){const m=Math.floor(G.top/10),rec=m>save.best;if(rec){save.best=m;store()}const c=cokeRecord();b+=(b?' ':'')+(rec?`New high score: ${m} m!`:`${m} m high. High score: ${save.best} m.`)+(c?` New Coke record: ${save.coke}!`:` Coke points: ${G.hearts}, record ${save.coke}.`)}else b+=' Back to the last stop.';
+  if(G.endless){const m=Math.floor(G.top/10),rec=m>save.best;if(rec){save.best=m;store()}const c=cokeRecord();b+=(b?' ':'')+(rec?`New high score: ${m} m!`:`${m} m high. High score: ${save.best} m.`)+(c?` New Coke record: ${save.coke}!`:` Coke points: ${G.hearts}, record ${save.coke}.`)}else{const c=cokeRecord();b+=(b?' ':'')+`Coke points: ${G.hearts}. `+(c?'New high score!':`High score: ${save.coke}.`)}
+  b+=' Back to the very start!';
   $('ot').textContent=a;$('op').textContent=b}
 function arrive(i){
-  const p=G.p;G.cp=i+1;G.cpH=G.hearts;G.berries=[];chord();burst(p.x,p.y+40,16,'star');
+  const p=G.p;G.cp=i+1;G.berries=[];chord();burst(p.x,p.y+40,16,'star');
   if(i==3)return startBoss();const st=STATIONS[i];
   if(st.trip){G.mode='flight';G.trip=st;G.tt=0;drag=null;taps.clear();p.flip=0;$('tt').textContent=st.trip;$('trip').hidden=false}else{G.pop=2.6;toast(st.name)}}
 function land(q){
@@ -158,7 +163,7 @@ function land(q){
   p.vy=!play?430:q.kind=='tramp'?JUMP*1.42:JUMP;if(q.kind=='thin')q.gone=true;if(!play)return;
   if(q.kind=='tramp'){p.flip=p.fd=.8;[0,5,9,14].forEach((n,i)=>note(n,.09,.2,'triangle',i*.05))}else note(SCALE[step++%8]-(step%3?0:5),.07);
   if(G.endless)return;
-  if(q.kind=='goal'){G.mode='win';G.win=0;G.berries=[];G.help=-9;save.won=true;store();$('pts').textContent=G.hearts;$('rec').textContent=cokeRecord()?'New high score!':'High score: '+save.coke;G.human=false;$('toast').classList.remove('on');p.vy=240;chord();burst(200,q.y+60,24,'heart');return}
+  if(q.kind=='goal'){G.mode='win';G.win=-2.5;G.peeps=0;G.berries=[];G.help=-9;save.won=true;store();$('pts').textContent=G.hearts;$('rec').textContent=cokeRecord()?'New high score!':'High score: '+save.coke;G.human=false;$('toast').classList.remove('on');p.vy=240;chord();burst(200,q.y+60,24,'heart');return}
   if(G.cp<4&&q.y>=cps()[G.cp+1])arrive(G.cp)} // auch wenn sie an der Insel vorbeigesprungen ist
 function popBubble(v){const p=G.p;G.bub=0;G.air=1;p.vy=v;burst(p.x,p.y+28,14,'puff');note(17,.1,.12,'triangle');note(7,.08,.2,'sine',.05)}
 // ----- Endgegner -----
@@ -195,11 +200,9 @@ function update(dt){
   }else if(G.mode=='dead'){
     G.dt+=dt;p.vy-=GRAV*.8*dt;p.y+=p.vy*dt;p.sq=0;for(const b of G.berries)moveBerry(b,dt);
     if(G.dt>1.1&&$('over').hidden)$('over').hidden=false;
-  }else if(G.mode=='float'){
-    G.ft+=dt/1.5;const t=clamp(G.ft,0,1),e=t*t*(3-2*t),ty=cps()[G.cp]+70;p.x=mix(G.fx,200,e)+Math.sin(time*4)*6;p.y=mix(G.fy,ty,e);G.cam=mix(G.fc,G.cp?ty-H*.42:-170,e);
-    if(t>=1){G.mode='play';p.vy=0;want=p.x;drag=null;G.next=1.5;G.plats.forEach(q=>{q.gone=false;q.fade=1})}
   }else if(G.mode=='win'){
     G.win+=dt;p.x=mix(p.x,G.human?178:167,1-Math.exp(-dt*4));p.vx=0;p.face=1;p.vy-=GRAV*dt;p.y+=p.vy*dt;if(p.y<=GOAL){p.y=GOAL;if(p.vy<-60)p.sv=-5;p.vy=0}
+    if(G.peeps<PEEPS.length&&G.win>PEEPS[G.peeps][0])peep(PEEPS[G.peeps++][1]?1050:1500);
     if(!G.human&&G.win>3.1){G.human=true;chord();for(const x of[172,228]){burst(x,GOAL+35,26,'star');burst(x,GOAL+30,8,'puff')}}
     if(!G.kissed&&G.win>1.5){G.kissed=true;note(12,.1,.3,'triangle');note(16,.1,.5,'triangle',.12)}
     G.cam=mix(G.cam,GOAL-H*.55,1-Math.exp(-dt*3));
@@ -231,7 +234,7 @@ function update(dt){
         else if(m<26){b.dead=true;die('berry');break}}
       G.berries=G.berries.filter(b=>!b.dead&&b.y>G.cam-60)}
     if(G.endless&&G.mode=='play'){G.top=Math.max(G.top,p.y-GOAL);const m=Math.floor(G.top/10)+' m';if($('alt').textContent!=m)$('alt').textContent=m;grow(G.cam+H+500);if(G.plats[0].y<G.cam-300){G.plats=G.plats.filter(q=>q.y>G.cam-300);G.items=G.items.filter(q=>q.y>G.cam-300)}}
-    if(G.mode=='play'&&p.y<G.cam-50){if(G.endless)die('fall');else{G.mode='float';G.berries=[];G.help=-9;p.flip=0;G.ft=0;G.fx=p.x;G.fy=p.y;G.fc=G.cam;p.vy=0;note(-5,.09,.5);note(-10,.08,.6,'sine',.15)}}
+    if(G.mode=='play'&&p.y<G.cam-50)die('fall');
   }
   p.sv+=(-p.sq*260-p.sv*13)*dt;p.sq=clamp(p.sq+p.sv*dt,-.35,.3);
   p.blink-=dt;if(p.blink<-.13)p.blink=1.5+Math.random()*3;
@@ -291,10 +294,12 @@ function human(x,y,o,f,kiss){
   g.restore()}
 const spin=p=>p.flip>0?(1-p.flip/p.fd)*T*p.face:0;
 function scarf(p){const a=[{x:p.ax,y:p.ay},...p.tail];g.lineCap=g.lineJoin='round';for(const[w,f,d]of[[4.5,'#cf4a80',1],[3.2,'#f06fa0',0]]){g.strokeStyle=f;g.lineWidth=w;g.beginPath();a.forEach((t,i)=>g.lineTo(t.x,sy(t.y)+d));g.stroke()}}
+function say(x,y,u){const k=Math.min(1,u*6)*Math.min(1,(1-u)*6);g.save();g.translate(x,y);g.scale(k,k);poly('#fff',x<200?6:-16,10,x<200?16:-6,10,x<200?20:-20,24);rr(-36,-17,72,32,16,'#fff');g.fillStyle='#3a2348';g.font='700 19px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('peep!',0,6);g.restore()}
 function finale(){
   const p=G.p,t=G.win,y=sy(GOAL)+4,ease=(a,b)=>{const k=clamp((t-a)/(b-a),0,1);return k*k*(3-2*k)};
   if(!G.human){const l=ease(1.1,1.6),sh=t>2.5?Math.sin(t*50)*1.6*ease(2.5,3.1):0,k=t>1.3;
-    capy(p.x+l*5+sh,sy(p.y)+4,CAPY_SHE,1,p.vy,p.sq,k,l*.06);capy(233-l*5-sh,y,CAPY_HE,-1,0,0,k,l*.06);if(l>.5)heart(200,y-62-l*6,1.1+Math.sin(t*8)*.12,'#ee4a5b')
+    const hop=[0,0];for(const[at,who]of PEEPS){const u=(t-at)/.5;if(u>0&&u<1){hop[who]=Math.sin(Math.min(1,u*2)*Math.PI)*7;say(who?262:138,y-84,u)}}
+    capy(p.x+l*5+sh,sy(p.y)+4-hop[0],CAPY_SHE,1,p.vy,p.sq,k,l*.06);capy(233-l*5-sh,y-hop[1],CAPY_HE,-1,0,0,k,l*.06);if(l>.5)heart(200,y-62-l*6,1.1+Math.sin(t*8)*.12,'#ee4a5b')
   }else{const k=ease(4.1,4.6)*(1-ease(6,6.5));human(178-k*5,y,SHE,1,k);human(222+k*5,y,HE,-1,k);
     const gl=1-ease(3.1,3.7);if(gl>0){g.globalAlpha=gl;g.fillStyle='#fff8e4';circ(g,172,y-42,62*gl+10);circ(g,228,y-42,62*gl+10);g.globalAlpha=1}}
 }
@@ -415,13 +420,12 @@ function draw(){
   for(const it of G.items){const y=sy(it.y)+Math.sin(time*2.4+it.ph)*4;if(it.got||G.show<.5||y<-60||y>H+60||locked(it.y)&&G.boss)continue;drawItem(it,y)}
   if(G.boss)drawBoss(G.boss);
   for(const b of G.berries)berry(b.x,sy(b.y),b.rot);
-  const p=G.p,fl=G.mode=='float';
-  if(fl){const bx=p.x+Math.sin(time*3)*5,by=sy(p.y)-138;g.strokeStyle='#fff4e2';g.lineWidth=1.5;g.beginPath();g.moveTo(p.x,sy(p.y)-30);g.quadraticCurveTo(p.x+18,by+55,bx,by+22);g.stroke();heart(bx,by,2.9,'#a82440');heart(bx-1.5,by-1.5,2.7,'#ee4a5b');g.fillStyle='#ffc3bd';g.beginPath();g.ellipse(bx-14,by-14,6,4,-.6,0,T);g.fill()}
-  if(G.mode=='win')finale();else{const d=G.mode=='dead';if(d){g.save();g.translate(p.x,sy(p.y)-25);g.rotate(G.dt*4);capy(0,27,G.why=='storm'?CAPY_ZAP:G.why=='fall'?CAPY_SHE:CAPY_SICK,p.face,0,0,false);g.restore()}else{drawHelper();g.save();g.translate(p.x,sy(p.y)-25);g.rotate(spin(p));capy(0,27,p.look,p.face,fl||G.bub>0?0:p.vy,p.sq,p.blink<0);g.restore();scarf(p);if(G.bub>0&&(G.bub>1||time*10%2<1.3))soap(p.x,sy(p.y)-30,46)}}
+  const p=G.p;
+  if(G.mode=='win')finale();else{const d=G.mode=='dead';if(d){g.save();g.translate(p.x,sy(p.y)-25);g.rotate(G.dt*4);capy(0,27,G.why=='storm'?CAPY_ZAP:G.why=='fall'?CAPY_SHE:CAPY_SICK,p.face,0,0,false);g.restore()}else{drawHelper();g.save();g.translate(p.x,sy(p.y)-25);g.rotate(spin(p));capy(0,27,p.look,p.face,G.bub>0?0:p.vy,p.sq,p.blink<0);g.restore();scarf(p);if(G.bub>0&&(G.bub>1||time*10%2<1.3))soap(p.x,sy(p.y)-30,46)}}
   for(const q of G.parts){const k=1-q.t/q.l,y=sy(q.y);g.globalAlpha=Math.min(1,k*1.6);if(q.kind=='txt'){g.fillStyle='#fff4e2';g.strokeStyle='#4a2018';g.lineWidth=4;g.lineJoin='round';g.font='700 20px "Baloo 2",sans-serif';g.textAlign='center';g.strokeText('+'+COLA,q.x,y);g.fillText('+'+COLA,q.x,y)}else if(q.kind=='berry'){g.fillStyle='#e5263a';circ(g,q.x,y,6*q.s*k+1)}else if(q.kind=='heart')heart(q.x,y,q.s*(.5+k*.5),'#ee4a5b');else if(q.kind=='star'){g.fillStyle='#ffe28a';circ(g,q.x,y,3.4*k)}else{g.fillStyle='#fff4e2';circ(g,q.x,y,6*q.s*k+1)}}g.globalAlpha=1;
   if(G.pop>0){const t=2.6-G.pop,k=Math.min(1,G.pop*4)*(t<.5?1-Math.cos(t*14)*Math.exp(-t*8):1),x=200,y=H*.3;g.save();g.translate(x,y);g.scale(k,k);hex(0,4,58,'#d9961a');hex(0,0,58,'#ffc93c');heart(0,2,3.6,'#fff4e2');bee(2,2,1.35);g.restore()}
   // Höhenanzeige
-  if((G.mode=='play'||fl)&&!G.endless&&!G.boss){const x=Math.min(R-16,412),a=H*.3,b=H*.72;g.lineCap='round';g.strokeStyle='rgba(255,244,226,.6)';g.lineWidth=4;g.beginPath();g.moveTo(x,a);g.lineTo(x,b);g.stroke();cps().slice(1).forEach((s,i)=>{g.fillStyle=i<G.cp?'#e23d4f':'#fff4e2';circ(g,x,mix(b,a,s/GOAL),5)});g.fillStyle='#fff4e2';circ(g,x,a,8);heart(x,a+.5,.55,'#e23d4f');g.fillStyle='#f6c445';circ(g,x,mix(b,a,clamp(p.y/GOAL,0,1)),7)}
+  if(G.mode=='play'&&!G.endless&&!G.boss){const x=Math.min(R-16,412),a=H*.3,b=H*.72;g.lineCap='round';g.strokeStyle='rgba(255,244,226,.6)';g.lineWidth=4;g.beginPath();g.moveTo(x,a);g.lineTo(x,b);g.stroke();cps().slice(1).forEach((s,i)=>{g.fillStyle=i<G.cp?'#e23d4f':'#fff4e2';circ(g,x,mix(b,a,s/GOAL),5)});g.fillStyle='#fff4e2';circ(g,x,a,8);heart(x,a+.5,.55,'#e23d4f');g.fillStyle='#f6c445';circ(g,x,mix(b,a,clamp(p.y/GOAL,0,1)),7)}
   if(G.mode=='flight')flight();
 }
 
@@ -429,17 +433,17 @@ function draw(){
 function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,q=Math.min(devicePixelRatio||1,2.5),s=Math.min(w,h*.62)/W;cv.width=w*q;cv.height=h*q;H=h/s;L=-(w/s-W)/2;R=W-L;OX=-L*s*q;S=s;size.q=s*q;cloudCache.clear()}
 const drawAll=()=>{const s=S;S=size.q;draw();S=s};
 function go(cp=0,h=0,endless=false){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}reset(cp,h,endless);taps.clear();drag=null;want=200;step=0;if(endless)toast(save.best?`Beat ${save.best} m!`:'How high can she go?');G.p.vy=JUMP;G.mode='play';$('start').hidden=$('end').hidden=true}
-$('play').onclick=()=>go();$('again').onclick=()=>go();$('retry').onclick=()=>G.endless?go(0,0,true):go(G.cp,G.cpH);$('on').onclick=$('endless').onclick=()=>go(0,0,true);
+$('play').onclick=()=>go();$('again').onclick=()=>go();$('retry').onclick=()=>go();$('on').onclick=$('endless').onclick=()=>go(0,0,true);
 $('mute').onclick=()=>{muted=!muted;$('mute').setAttribute('aria-pressed',muted);$('mute').blur()};
 addEventListener('resize',size);size();reset();
 let last=0;const loop=t=>{const dt=clamp((t-last)/1000,0,.05);last=t;for(let i=0,n=Math.max(1,Math.ceil(dt/.0085));dt&&i<n;i++)update(dt/n);drawAll();requestAnimationFrame(loop)};
 const boot=d=>{if(d?.play){reset(d.cp,d.h,!!d.e);G.mode='play';$('start').hidden=true}requestAnimationFrame(loop)};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({play:G.mode=='play'||G.mode=='float'||G.mode=='flight'||G.mode=='dead',cp:G.cp,e:G.endless,h:G.mode=='dead'?G.cpH:G.hearts}));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({play:G.mode=='play'||G.mode=='flight',cp:G.cp,e:G.endless,h:G.hearts}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 // Offline-Betrieb: nur auf der eigenen Webseite, in der Claude-Vorschau nicht verfuegbar
 try{navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
 // Updates: beim Start und bei jeder Rueckkehr in die App nachsehen. Bei jeder Aenderung VERSION erhoehen.
-const VERSION=6;
+const VERSION=7;
 async function checkUpdate(){
   if(!location.hostname.endsWith('.github.io')&&location.hostname!=='localhost')return;
   try{const t=await(await fetch('./',{cache:'no-store'})).text(),v=+t.match(/const VERSION=(\d+)/)?.[1];
